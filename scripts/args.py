@@ -170,9 +170,10 @@ def _add_only_density_and_transferable_args(parser):
     )
     parser.add_argument(
         "--chkpts-steps",
-        type=list[int],
+        type=int,
+        nargs='+',
         default=None,
-        help="Specific steps to take checkpoints.",
+        help="List of specific steps at which to save checkpoints, passed space separated like `--chkpts-steps 42 69`",
     )
     parser.add_argument(
         "--sync-sampler-state",
@@ -433,6 +434,14 @@ def _add_only_observable_args(parser):
         "Use `--no-adjust-n-steps` to disable.",
     )
 
+def add_general_args(parser):
+    parser.add_argument(
+        "--yaml-dump-args",
+        type=bool,
+        default=True,
+        action=argparse.BooleanOptionalAction,
+        help="Save arguments as yaml file in the working directory (per run)",
+    )
 
 def add_density_args(parser):
     _add_only_density_and_observable_and_transferable_args(parser)

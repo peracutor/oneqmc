@@ -2,13 +2,14 @@ import argparse
 import itertools as it
 import logging
 import os
+import yaml
 from functools import partial
 from typing import Sequence
 
 import jax
 import kfac_jax
 import optax
-from args import add_transferable_args
+from args import add_transferable_args, add_general_args
 
 from oneqmc import train
 from oneqmc.analysis.energy import extrapolated_energy_convergence_criterion
@@ -104,6 +105,24 @@ def main(args):
         args.metric_logger_period, args.metric_logger, training_dir, init_step
     )
     log.info(f"Running `transferable.py` with args: {args}")
+    
+    # save args of the current run to a yaml file in the working directory
+    if args.yaml_dump_args:
+        run = 0
+        while True:
+            args_yaml = os.path.join(workdir, f'args_run_{run}.yaml')
+            if not os.path.isfile(args_yaml):
+                break
+            run += 1
+
+        with open(args_yaml, mode='w') as args_yaml:
+            yaml.dump(        
+                args,
+                args_yaml,
+                explicit_start=True,
+                indent=4,
+                default_flow_style=False
+            )
 
     # Load dataset and obtain masking sizes
     molecules = load_molecules(datadir, args.data_file_whitelist, args.data_json_whitelist)
@@ -456,5 +475,6 @@ def main(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run OneQMC transferable training/testing.")
     add_transferable_args(parser)
+    add_general_args(parser)
     args = parser.parse_args()
     main(args)

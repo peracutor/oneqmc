@@ -5,7 +5,7 @@ import os
 import haiku as hk
 import jax
 import optax
-from args import add_density_args
+from args import add_density_args, add_general_args
 
 from oneqmc.convert_geo import load_molecules
 from oneqmc.data import as_dict_stream, as_mol_conf_stream
@@ -205,6 +205,7 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run density training on a OneQMC checkpoint.")
+    add_general_args(parser)
     add_density_args(parser)
     args = parser.parse_args()
     main(args)

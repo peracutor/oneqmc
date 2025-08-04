@@ -3,7 +3,7 @@ import os
 import re
 from copy import deepcopy
 
-from args import _add_only_observable_args, add_transferable_args
+from args import _add_only_observable_args, add_transferable_args, add_general_args
 from evaluate_observable import main as evaluate
 from transferable import main as finetune
 
@@ -71,6 +71,7 @@ def main(args_finetune):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run OneQMC fine tuning cascade.")
+    add_general_args(parser)
     add_transferable_args(parser)
     _add_only_observable_args(parser)
     parser.add_argument(
