@@ -1,7 +1,9 @@
 from functools import partial
+import time
 from typing import Tuple
 
 import jax
+import jax.numpy as jnp
 
 from .device_utils import DEVICE_AXIS, rng_iterator_on_devices, split_rng_key_on_devices
 from .optimizers import Optimizer
@@ -35,10 +37,20 @@ def fit_wf(  # noqa: C901
 
     def train_step(rng, idx, mol_batch, is_repeat_step, smpl_state, params, opt_state):
         rng_sample, rng_eloc = split_rng_key_on_devices(rng, 2)
+        
+        smpl_start = time.time()
+        
         smpl_state, electrons, smpl_stats = sample_wf(
             rng_sample, smpl_state, params, idx, mol_batch, is_repeat_step
         )
+
+        smpl_end = time.time()
+        eloc_start = time.time()
+
         E_loc_and_mask, energy_stats = opt.energy(params, (rng_eloc, electrons, mol_batch))
+
+        eloc_end = time.time()
+
         params, opt_state, stats = opt.step(
             params,
             opt_state,
@@ -46,10 +58,14 @@ def fit_wf(  # noqa: C901
         )
         stats.update(smpl_stats)
         stats.update(energy_stats)
+
+        smpl_time = jnp.array([(smpl_end - smpl_start)])
+        eloc_time = jnp.array([(eloc_end - eloc_start)])
+
         if opt is not None:
             # WF was changed in _step, update psi values stored in smpl_state
             smpl_state = update_sampler(smpl_state, params, mol_batch)
-        return TrainState(smpl_state, params, opt_state), stats["E_loc"], stats
+        return TrainState(smpl_state, params, opt_state), stats["E_loc"], stats, smpl_time, eloc_time
 
     mol_data_iter = iter(mol_data_loader)
 
@@ -71,10 +87,10 @@ def fit_wf(  # noqa: C901
         if repeated_sampling_step_counter == 0:
             idx, mol_batch = next(mol_data_iter)
 
-        train_state, E_loc, stats = train_step(
+        train_state, E_loc, stats, smpl_time, eloc_time = train_step(
             rng, idx, mol_batch, repeated_sampling_step_counter > 0, *train_state
         )
-        yield step, TrainState(*train_state), E_loc, stats, idx
+        yield step, TrainState(*train_state), E_loc, stats, idx, smpl_time, eloc_time
 
         repeated_sampling_step_counter += 1
         if repeated_sampling_step_counter >= repeated_sampling_length:

@@ -369,7 +369,7 @@ def default_metric_logger(workdir, init_step):
         workdir,
         init_step,
         key_whitelist_scalar=[],
-        key_whitelist_per_mol=["mol_idx", "E", "psi", "energy"],
+        key_whitelist_per_mol=["mol_idx", "E", "psi", "energy", "time"],
     )
     metric_logger = MultiStreamMetricLogger((tb_stream, False), (h5_stream, True), period=1)
     return metric_logger

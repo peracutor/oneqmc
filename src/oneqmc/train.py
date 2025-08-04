@@ -277,7 +277,7 @@ def train(
                 rng, rng_train = jax.random.split(rng)
                 step_start_time = time.time()
                 multihost_sync("training_start")
-                for step, train_state, E_loc, stats, idx in fit_wf(
+                for step, train_state, E_loc, stats, idx, smpl_time, eloc_time in fit_wf(
                     split_rng_key_to_devices(rng_train),
                     ansatz,
                     opt,
@@ -289,7 +289,11 @@ def train(
                 ):
                     E_loc, idx, stats = gather_on_one_device(
                         (E_loc, idx, stats), flatten_device_axis=True
-                    )
+                    )    
+                    
+                    stats['time/sample'] = smpl_time
+                    stats['time/e_loc'] = eloc_time
+
                     E_loc_mean_std_elec = jnp.mean(jnp.nanstd(E_loc, axis=1))
                     if jnp.isnan(stats["sampling/log_psi"]).any():
                         nan_idxs = jnp.argwhere(jnp.isnan(stats["sampling/log_psi"]).any(1))
