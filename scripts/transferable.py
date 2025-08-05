@@ -114,12 +114,11 @@ def main(args):
             if not os.path.isfile(args_yaml):
                 break
             run += 1
-
+            
         with open(args_yaml, mode='w') as args_yaml:
             yaml.dump(        
-                args,
-                args_yaml,
-                explicit_start=True,
+                vars(args),
+                args_yaml,                
                 indent=4,
                 default_flow_style=False
             )
